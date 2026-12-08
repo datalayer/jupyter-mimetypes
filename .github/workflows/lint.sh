@@ -3,8 +3,10 @@
 #
 # BSD 3-Clause License
 
-pip install -e ".[lint, typing]"
-mypy --install-types --non-interactive .
+set -euo pipefail
+
+python -m pip install -e ".[lint,typing]"
+mypy jupyter_mimetypes
 ruff check .
 mdformat --check *.md
 pipx run 'validate-pyproject[all]' pyproject.toml
