@@ -25,6 +25,12 @@ To install the library, run the following command.
 pip install jupyter-mimetypes
 ```
 
+The Apache Arrow serialization of pandas DataFrames and Series needs `pyarrow`, which the `pandas` extra installs.
+
+```bash
+pip install "jupyter-mimetypes[pandas]"
+```
+
 ## Features
 
 - **Efficient Serialization**: Apache Arrow format for pandas DataFrames and Series

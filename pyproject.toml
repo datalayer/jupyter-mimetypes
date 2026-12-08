@@ -25,15 +25,19 @@ classifiers = [
   "Framework :: Jupyter",
 ]
 dependencies = [
-  "pyarrow",
   "typing-extensions",
 ]
 
 [project.optional-dependencies]
+pandas = [
+  "pandas",
+  "pyarrow",
+]
 test = [
   "ipykernel",
   "jupyter-kernel-client",
   "jupyter-server", "pandas",
+  "pyarrow",
   "pytest>=7.0",
   "pytest-cov",
   "pytest-timeout",

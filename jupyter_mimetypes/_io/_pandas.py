@@ -9,6 +9,17 @@ from typing import Any, Optional
 from jupyter_mimetypes._utils import _get_serialized_type
 
 
+def _import_pyarrow() -> Any:
+    """Import pyarrow, an optional dependency needed only for pandas objects."""
+    try:
+        import pyarrow as pa
+    except ImportError as e:
+        raise ImportError(
+            "Serializing pandas objects needs pyarrow: pip install 'jupyter-mimetypes[pandas]'"
+        ) from e
+    return pa
+
+
 def _deserialize_pandas_dataframe(
     bytes_stream: bytes, metadata: Optional[dict[str, Any]] = None
 ) -> Any:
@@ -44,7 +55,7 @@ def _deserialize_pandas_dataframe(
     >>> isinstance(restored, pd.DataFrame)
     True
     """
-    import pyarrow as pa
+    pa = _import_pyarrow()
 
     buffer = pa.py_buffer(bytes_stream)
     with pa.ipc.open_stream(buffer) as reader:
@@ -121,7 +132,7 @@ def _serialize_pandas(pandas_obj: Any) -> bytes:
     >>> isinstance(serialized, bytes)
     True
     """
-    import pyarrow as pa
+    pa = _import_pyarrow()
 
     table = None
     _mod, var_type = _get_serialized_type(pandas_obj)
