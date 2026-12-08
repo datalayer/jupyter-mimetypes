@@ -10,7 +10,7 @@
 
 # 🪐 👻 Jupyter MIME Types
 
-[![Github Actions Status](https://github.com/datalayer/jupyter-mimetypes/workflows/Build/badge.svg)](https://github.com/datalayer/jupyter-mimetypes/actions/workflows/build.yml)
+[![Github Actions Status](https://github.com/datalayer/jupyter-mimetypes/workflows/Build/badge.svg)](https://github.com/datalayer/jupyter-mimetypes/actions)
 [![PyPI - Version](https://img.shields.io/pypi/v/jupyter-mimetypes)](https://pypi.org/project/jupyter-mimetypes)
 [![Python Version](https://img.shields.io/pypi/pyversions/jupyter-mimetypes)](https://pypi.org/project/jupyter-mimetypes)
 [![License](https://img.shields.io/badge/License-BSD%203--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
@@ -24,6 +24,15 @@ To install the library, run the following command.
 ```bash
 pip install jupyter-mimetypes
 ```
+
+For Arrow serialization of pandas DataFrames and Series, install the `pandas` extra:
+
+```bash
+pip install "jupyter-mimetypes[pandas]"
+```
+
+When transferring pandas objects with a kernel client, install this extra in both
+the client and kernel Python environments.
 
 ## Features
 

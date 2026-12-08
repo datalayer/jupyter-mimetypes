@@ -291,7 +291,7 @@ def test_serialization_doesnt_modify_original():
     # Serialize multiple times
     for _ in range(3):
         proxy = _ProxyObject(original_df)
-        data, metadata = proxy._repr_mimebundle_()
+        _data, _metadata = proxy._repr_mimebundle_()
 
     # Original should be unchanged
     assert original_df.equals(original_copy)

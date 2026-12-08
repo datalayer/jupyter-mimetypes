@@ -4,9 +4,22 @@
 
 """Pandas integration for jupyter-mimetypes."""
 
+from importlib import import_module
 from typing import Any, Optional
 
 from jupyter_mimetypes._utils import _get_serialized_type
+
+
+def _import_pyarrow() -> Any:
+    """Load Arrow when a pandas object is serialized or deserialized."""
+    try:
+        return import_module("pyarrow")
+    except ModuleNotFoundError as error:
+        if error.name != "pyarrow":
+            raise
+        raise ImportError(
+            "Pandas serialization requires PyArrow. Install 'jupyter-mimetypes[pandas]'."
+        ) from error
 
 
 def _deserialize_pandas_dataframe(
@@ -44,11 +57,11 @@ def _deserialize_pandas_dataframe(
     >>> isinstance(restored, pd.DataFrame)
     True
     """
-    import pyarrow as pa
+    pa = _import_pyarrow()
 
     buffer = pa.py_buffer(bytes_stream)
     with pa.ipc.open_stream(buffer) as reader:
-        return reader.read_pandas()  # type: ignore
+        return reader.read_pandas()
 
 
 def _deserialize_pandas_series(
@@ -121,7 +134,7 @@ def _serialize_pandas(pandas_obj: Any) -> bytes:
     >>> isinstance(serialized, bytes)
     True
     """
-    import pyarrow as pa
+    pa = _import_pyarrow()
 
     table = None
     _mod, var_type = _get_serialized_type(pandas_obj)
