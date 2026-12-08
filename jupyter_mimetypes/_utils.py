@@ -40,10 +40,13 @@ def _get_serialized_type(variable: Any) -> tuple[Union[str, None], str]:
     ('pandas.core.frame', 'DataFrame')
     """
     variable_type = type(variable)
-    return (
-        getattr(variable_type, "__module__", None),
-        variable_type.__qualname__,
-    )
+    module = getattr(variable_type, "__module__", None)
+    name = variable_type.__qualname__
+    # pandas 3 exposes public module names. Keep the existing Arrow metadata
+    # so previous releases can continue reading newly serialized objects.
+    if module == "pandas" and name in {"DataFrame", "Series"}:
+        module = "pandas.core.frame" if name == "DataFrame" else "pandas.core.series"
+    return module, name
 
 
 def _format_object(

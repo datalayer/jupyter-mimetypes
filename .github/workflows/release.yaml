@@ -1,0 +1,137 @@
+# Copyright (c) 2023-2026 Datalayer, Inc.
+# Distributed under the terms of the Modified BSD License.
+
+# Publishes the release a tag names to PyPI, with no stored token: PyPI trusts this
+# workflow file (OIDC trusted publishing, through the `pypi` environment). The tag must
+# name the version in jupyter_mimetypes/__init__.py; the tests of build.yaml run on
+# the tagged commit first, and a version already published is skipped. See RELEASE.md.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  # Its own prefix: build.yaml, called below, runs under this workflow's name, and its group
+  # (`Release-<ref>`, cancelling in progress) matched `release-<ref>` (group names ignore
+  # case), so the tests cancelled the release that called them.
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check_version:
+    runs-on: ubuntu-latest
+    outputs:
+      python: ${{ steps.plan.outputs.python }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Check the tag names the version the package carries
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(python -c "import re;print(re.search(r'__version__\s*=\s*[\"\']([^\"\']+)', open('jupyter_mimetypes/__init__.py').read())[1])")"
+          echo "tag=$tag version=$version"
+          test "$tag" = "$version"
+
+      - name: Find whether it is published yet, both its sdist and its wheel
+        id: plan
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          # PyPI answers 200 as soon as one file of a version is there: a version is published
+          # only when its sdist and its wheel both are, so a partial upload is published again
+          # (skip-existing uploads only the missing file).
+          kinds="$(curl -sL "https://pypi.org/pypi/jupyter-mimetypes/$version/json" \
+            | python -c "import json,sys
+          try:
+              print(' '.join(sorted({u['packagetype'] for u in json.load(sys.stdin).get('urls', [])})))
+          except ValueError:
+              print('')")"
+          echo "PyPI files of $version: ${kinds:-none}"
+          if [ "$kinds" = "bdist_wheel sdist" ]; then
+            echo "PyPI: jupyter-mimetypes $version is already published, skipping"
+            echo "python=" >> "$GITHUB_OUTPUT"
+          else
+            echo "PyPI: jupyter-mimetypes $version will be published"
+            echo "python=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+  tests:
+    needs: check_version
+    uses: ./.github/workflows/build.yaml
+
+  package:
+    needs: [check_version, tests]
+    if: needs.check_version.outputs.python != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Build the sdist and the wheel
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip build
+          python -m build --sdist --wheel --outdir dist .
+          ls -la dist
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: python
+          path: dist/*
+
+  pypi:
+    needs: package
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: python
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # Covers a re-run after a partial upload.
+          skip-existing: true
+
+  release:
+    name: GitHub release
+    needs: [check_version, tests, pypi]
+    # Only for a version on PyPI: published now, or found published already (then the publish
+    # job is skipped on purpose); never after a failed, cancelled or skipped packaging.
+    if: >-
+      always()
+      && needs.check_version.result == 'success'
+      && needs.tests.result == 'success'
+      && (needs.pypi.result == 'success'
+          || (needs.pypi.result == 'skipped' && needs.check_version.outputs.python == ''))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Create the release with generated notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && exit 0
+          gh release create "$GITHUB_REF_NAME" --title "Release $version" --generate-notes \
+            --notes "- [PyPI jupyter-mimetypes](https://pypi.org/project/jupyter-mimetypes/$version/)"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

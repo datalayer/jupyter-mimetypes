@@ -78,7 +78,7 @@ def test_get_serialized_type_none_module():
     """Test get_serialized_type with object having no module."""
     # Create an object type that might not have __module__
     obj = type("TestType", (), {})()
-    module, name = _get_serialized_type(obj)
+    _module, name = _get_serialized_type(obj)
 
     # Should handle cases where module might be None
     assert isinstance(name, str)
@@ -157,7 +157,7 @@ def test_format_object_with_include(monkeypatch):
 
     # Test with include set
     include_set = {"text/plain"}
-    data, metadata = _format_object("test", include=include_set)
+    data, _metadata = _format_object("test", include=include_set)
 
     # Only text/plain should be included
     assert "text/plain" in data
@@ -200,7 +200,7 @@ def test_format_object_with_exclude(monkeypatch):
 
     # Test with exclude set
     exclude_set = {"text/html"}
-    data, metadata = _format_object("test", exclude=exclude_set)
+    data, _metadata = _format_object("test", exclude=exclude_set)
 
     # Only text/plain should be included
     assert "text/plain" in data
@@ -435,7 +435,7 @@ def test_get_serialized_type_edge_cases():
     ]
 
     for obj in edge_cases:
-        module, name = _get_serialized_type(obj)
+        _module, name = _get_serialized_type(obj)
         assert isinstance(name, str)
         assert len(name) > 0
 
